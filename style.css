@@ -87,3 +87,33 @@ tbody tr:hover{background:#0f2442}
 .sidebar-bottom{margin:auto 0 0;flex-direction:column;align-items:stretch;padding-top:16px}
 .main-area{padding-inline:16px}}
 @media(max-width:620px){.main-area{padding-inline:12px}}
+/* مؤشر المخاطر والإنذار المبكر */
+.risk-panel{margin-bottom:18px;border-top:2px solid #ff4d6d55}
+.risk-panel .panel-heading h3 i{margin-left:6px;color:var(--gold)}
+.risk-body{display:grid;grid-template-columns:200px minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:center}
+.risk-gauge-wrap{display:grid;place-items:center}
+.risk-gauge{--risk-color:#2fe0b8;width:170px;height:170px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--risk-color) 0deg,#12294a 0);box-shadow:0 0 28px color-mix(in srgb,var(--risk-color) 22%,transparent)}
+.risk-gauge:before{content:"";position:absolute;inset:14px;border-radius:50%;background:#071426;border:1px dashed #2b4f78}
+.risk-gauge-inner{position:relative;text-align:center;display:grid}
+.risk-gauge-inner small{font-size:10px;color:var(--muted)}
+.risk-gauge-inner strong{font-size:30px;line-height:1.2;color:var(--risk-color)}
+.risk-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.risk-metric{background:#06111f;border:1px solid #173a5f;border-radius:12px;padding:12px 14px;display:grid;gap:2px;min-width:0}
+.risk-metric span{font-size:11px;color:#a9c1dd}
+.risk-metric strong{font-size:18px;color:var(--sky);overflow-wrap:anywhere}
+.risk-metric small{font-size:9px;color:#6f8cab}
+.risk-factors h4{margin:0 0 10px;font-size:12px;color:#ff8da6}
+.risk-factor{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;margin-bottom:8px;border-radius:10px;background:#0a1626;border:1px solid #173a5f;border-right:3px solid var(--rf,#2fe0b8);font-size:10.5px;line-height:1.7;color:#cfe0f5}
+.risk-factor i{margin-top:4px;color:var(--rf,#2fe0b8)}
+.risk-factor.critical{--rf:#ff4d6d}.risk-factor.high{--rf:#ff9f43}.risk-factor.medium{--rf:#f2b632}.risk-factor.safe{--rf:#2fe0b8}
+.risk-badge{padding:4px 12px;border-radius:999px;font-size:11px;font-weight:800;border:1px solid;white-space:nowrap}
+.risk-badge.safe{color:#2fe0b8;border-color:#1b6a5a;background:#0b3b35}
+.risk-badge.medium{color:#f2b632;border-color:#6b5420;background:#2d2309}
+.risk-badge.high{color:#ff9f43;border-color:#7a4b1d;background:#3a2410}
+.risk-badge.critical{color:#ff4d6d;border-color:#8a2a45;background:#3a1424}
+.small-action.wide{width:auto;padding:0 12px;font-size:10px;font-weight:700}
+.small-action.ok{color:#2fe0b8;border-color:#1b6a5a}
+.small-action.no{color:#ff8da6;border-color:#8a2a45}
+.reasons-cell .table-subline{white-space:normal;min-width:230px;line-height:1.8}
+@media(max-width:1100px){.risk-body{grid-template-columns:1fr}.risk-gauge-wrap{justify-self:center}}
+@media(max-width:620px){.risk-metrics{grid-template-columns:1fr}.risk-gauge{width:150px;height:150px}}

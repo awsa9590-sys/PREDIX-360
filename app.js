@@ -42,7 +42,7 @@
       box-shadow: 0 20px 60px #0005;
     ">
       <div style="text-align:center; margin-bottom:24px">
-        <h1 style="margin:0 0 10px">ميزان</h1>
+        <h1 style="margin:0 0 10px">AccuMind</h1>
         <p style="margin:0;color:#64748b">
           المحاسبة الذكية
         </p>
@@ -252,13 +252,14 @@
     });
   }
 
-  const STORE = { transactions: 'mizan_transactions_v8', products: 'mizan_products_v8', contacts: 'mizan_contacts_v8', settings: 'mizan_settings_v8', journals: 'mizan_journals_v1', documents: 'mizan_erp_documents_v1', assets: 'mizan_fixed_assets_v1', projects: 'mizan_projects_v1', bankItems: 'mizan_bank_items_v1', auditLog: 'mizan_audit_log_v1' };
+  const STORE = { transactions: 'mizan_transactions_v8', products: 'mizan_products_v8', contacts: 'mizan_contacts_v8', settings: 'mizan_settings_v8', journals: 'mizan_journals_v1', documents: 'mizan_erp_documents_v1', assets: 'mizan_fixed_assets_v1', projects: 'mizan_projects_v1', bankItems: 'mizan_bank_items_v1', auditLog: 'mizan_audit_log_v1', approvals: 'mizan_approvals_v1', riskLog: 'mizan_risk_log_v1' };
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const typeLabels = { income: 'إيراد', sale: 'بيع', expense: 'مصروف', purchase: 'شراء' };
   const typeIcons = { income: 'fa-arrow-down', sale: 'fa-bag-shopping', expense: 'fa-arrow-up', purchase: 'fa-cart-shopping' };
   const categoryDefaults = ['مبيعات', 'خدمات', 'مشتريات بضاعة', 'رواتب', 'إيجار', 'تسويق', 'إنترنت واتصالات', 'نقل وشحن', 'أدوات مكتبية', 'صيانة', 'مرافق', 'أخرى'];
-  let state = { transactions: [], products: [], contacts: [], journals: [], documents: [], assets: [], projects: [], bankItems: [], auditLog: [], settings: { businessName: 'مشروعي التجاري', ownerName: '', currency: 'EGP', taxRate: 14 } };
+  const freshState = () => ({ transactions: [], products: [], contacts: [], journals: [], documents: [], assets: [], projects: [], bankItems: [], auditLog: [], approvals: [], riskLog: [], settings: { businessName: 'مشروعي التجاري', ownerName: '', currency: 'EGP', taxRate: 14 } });
+  let state = freshState();
   let modalKind = null, editingId = null, selectedInvoiceFile = null, extractedOcr = '';
 
   const todayISO = () => {
@@ -293,8 +294,18 @@
   };
 
   // دوال التخزين المحلي والمزامنة السحابية المتوافقة مع جدول mizan_user_data الجديد
+  function resetLocalData() {
+    try { Object.values(STORE).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    state = freshState();
+    renderAll();
+  }
+
   async function loadFromCloud(userId) {
     try {
+      let lastUser = null;
+      try { lastUser = localStorage.getItem('mizan_last_user'); } catch (e) {}
+      if (lastUser && lastUser !== userId) resetLocalData();
+      try { localStorage.setItem('mizan_last_user', userId); } catch (e) {}
       const { data, error } = await sb
         .from('mizan_user_data')
         .select('data_key, payload')
@@ -318,6 +329,8 @@
           else if (key === 'projects' && Array.isArray(val)) state.projects = val;
           else if (key === 'bankItems' && Array.isArray(val)) state.bankItems = val;
           else if (key === 'auditLog' && Array.isArray(val)) state.auditLog = val;
+          else if (key === 'approvals' && Array.isArray(val)) state.approvals = val;
+          else if (key === 'riskLog' && Array.isArray(val)) state.riskLog = val;
           else if (key === 'settings' && val && typeof val === 'object') state.settings = { ...state.settings, ...val };
         });
         saveLocal();
@@ -334,7 +347,7 @@
   async function saveToCloud(userId = currentUserId) {
     if (!userId) return;
     try {
-      const keys = ['transactions', 'products', 'contacts', 'settings', 'journals', 'documents', 'assets', 'projects', 'bankItems', 'auditLog'];
+      const keys = ['transactions', 'products', 'contacts', 'settings', 'journals', 'documents', 'assets', 'projects', 'bankItems', 'auditLog', 'approvals', 'riskLog'];
       const rows = keys.map(key => ({
         user_id: userId,
         data_key: key,
@@ -345,9 +358,11 @@
       const { error } = await sb.from('mizan_user_data').upsert(rows, { onConflict: 'user_id,data_key' });
       if (error) {
         console.error('Error saving to cloud:', error);
+        toast('تعذر حفظ البيانات في السحابة؛ محفوظة على هذا المتصفح فقط.', true);
       }
     } catch (e) {
       console.error('Cloud save exception:', e);
+      toast('تعذر الاتصال بالسحابة؛ محفوظة على هذا المتصفح فقط.', true);
     }
   }
 
@@ -357,7 +372,7 @@
       localStorage.setItem(STORE.products, JSON.stringify(state.products));
       localStorage.setItem(STORE.contacts, JSON.stringify(state.contacts));
       localStorage.setItem(STORE.settings, JSON.stringify(state.settings));
-      ['journals','documents','assets','projects','bankItems','auditLog'].forEach(key => localStorage.setItem(STORE[key], JSON.stringify(state[key] || [])));
+      ['journals','documents','assets','projects','bankItems','auditLog','approvals','riskLog'].forEach(key => localStorage.setItem(STORE[key], JSON.stringify(state[key] || [])));
     } catch (e) { console.error(e); }
   };
 
@@ -398,21 +413,21 @@
     try {
       const loaded = {};
       Object.keys(STORE).forEach(key => { const raw = localStorage.getItem(STORE[key]); loaded[key] = raw === null ? null : JSON.parse(raw); });
-      ['transactions','products','contacts','journals','documents','assets','projects','bankItems','auditLog'].forEach(key => { if (Array.isArray(loaded[key])) state[key] = loaded[key]; });
+      ['transactions','products','contacts','journals','documents','assets','projects','bankItems','auditLog','approvals','riskLog'].forEach(key => { if (Array.isArray(loaded[key])) state[key] = loaded[key]; });
       if (loaded.settings && typeof loaded.settings === 'object') state.settings = { ...state.settings, ...loaded.settings };
       if ([loaded.transactions, loaded.products, loaded.contacts].every(v => v === null)) { const demo = makeDemoData(); state.transactions = demo.transactions; state.products = demo.products; state.contacts = demo.contacts; saveLocal(); }
       if (!Array.isArray(state.transactions) || !Array.isArray(state.products) || !Array.isArray(state.contacts)) throw new Error('bad data');
-    } catch (e) { console.warn('Could not load saved data', e); state = { transactions: [], products: [], contacts: [], journals: [], documents: [], assets: [], projects: [], bankItems: [], auditLog: [], settings: { businessName: 'مشروعي التجاري', ownerName: '', currency: 'EGP', taxRate: 14 } }; toast('تعذر قراءة البيانات السابقة؛ تم بدء مساحة عمل فارغة.', true); }
+    } catch (e) { console.warn('Could not load saved data', e); state = freshState(); toast('تعذر قراءة البيانات السابقة؛ تم بدء مساحة عمل فارغة.', true); }
   };
 
   const goTo = (page) => {
-    const labels = { dashboard: 'لوحة القيادة', transactions: 'المعاملات والقيود', inventory: 'المخزون', contacts: 'العملاء والموردون', erp: 'مركز ERP المتقدم', reports: 'التقارير المالية', assistant: 'المساعد الذكي', settings: 'الإعدادات' };
+    const labels = { dashboard: 'لوحة القيادة', transactions: 'المعاملات والقيود', inventory: 'المخزون', contacts: 'العملاء والموردون', erp: 'مركز ERP المتقدم', reports: 'التقارير المالية', assistant: 'المساعد الذكي', risk: 'الإنذار والاعتمادات', settings: 'الإعدادات' };
     $$('.page').forEach(el => el.classList.toggle('active', el.id === `page-${page}`));
     $$('.nav-link[data-page]').forEach(el => el.classList.toggle('active', el.dataset.page === page));
     $('#pageCrumb').textContent = labels[page] || labels.dashboard;
-    $('#pageTitle').textContent = page === 'dashboard' ? 'أهلًا بك في ميزان 👋' : labels[page];
+    $('#pageTitle').textContent = page === 'dashboard' ? 'أهلًا بك في AccuMind 👋' : labels[page];
     $('#sidebar').classList.remove('open');
-    if (page === 'reports') renderReport(); if (page === 'erp') renderERP(); if (page === 'dashboard') requestAnimationFrame(drawChart);
+    if (page === 'reports') renderReport(); if (page === 'erp') renderERP(); if (page === 'risk') renderRisk(); if (page === 'dashboard') requestAnimationFrame(drawChart);
     
     sb.auth.getSession().then(({ data, error }) => {
       if (error) {
@@ -483,6 +498,76 @@
   function logAudit(action, detail) {
     state.auditLog.unshift({ id: id(), at: new Date().toISOString(), action, detail });
     state.auditLog = state.auditLog.slice(0, 60);
+  }
+
+
+  // ===== محرك الإنذار المبكر وحدود الأمان (استرشادي) =====
+  const riskDefaults = { minLiquidity: 0, maxCash: 200000, warnPct: 85, openingCash: 0 };
+  const riskCfg = () => ({ ...riskDefaults, ...(state.settings.risk || {}) });
+  const cashEstimate = (excludeId = null) => {
+    const txs = excludeId ? state.transactions.filter(t => t.id !== excludeId) : state.transactions;
+    return Number(riskCfg().openingCash || 0) + revenues(txs) - expenses(txs);
+  };
+  const riskLevelInfo = (score) => score >= 75 ? { key: 'critical', label: 'حرج', color: '#ff4d6d' } : score >= 50 ? { key: 'high', label: 'مرتفع', color: '#ff9f43' } : score >= 25 ? { key: 'medium', label: 'متوسط', color: '#f2b632' } : { key: 'safe', label: 'آمن', color: '#2fe0b8' };
+  function logRisk(level, code, message, ref) {
+    state.riskLog.unshift({ id: id(), at: new Date().toISOString(), level, code, message, ref: ref || '' });
+    state.riskLog = state.riskLog.slice(0, 100);
+  }
+  function evaluateTransactionRisk(item, editId) {
+    const cfg = riskCfg(); const out = [];
+    const isOut = ['expense', 'purchase'].includes(item.type);
+    const amount = Number(item.amount) || 0;
+    if (isOut && cfg.maxCash > 0) {
+      if (amount > cfg.maxCash) out.push({ level: 'block', code: 'RSK-07', message: `المبلغ ${money(amount)} يتجاوز الحد الأقصى للمعاملة بدون اعتماد (${money(cfg.maxCash)}).` });
+      else if (amount >= cfg.maxCash * cfg.warnPct / 100) out.push({ level: 'warn', code: 'RSK-07W', message: `المبلغ ${money(amount)} اقترب من حد الاعتماد (${money(cfg.maxCash)}).` });
+    }
+    if (isOut && cfg.minLiquidity > 0) {
+      const after = cashEstimate(editId) - amount;
+      if (after < cfg.minLiquidity) out.push({ level: 'block', code: 'RSK-03', message: `الرصيد النقدي التقديري بعد العملية (${money(after)}) أقل من الحد الأدنى للسيولة (${money(cfg.minLiquidity)}).` });
+      else if (after < cfg.minLiquidity * (1 + (100 - cfg.warnPct) / 100)) out.push({ level: 'warn', code: 'RSK-03W', message: `السيولة بعد العملية (${money(after)}) قريبة من الحد الأدنى.` });
+    }
+    return out;
+  }
+  function riskSnapshot() {
+    const cfg = riskCfg(); const cash = cashEstimate();
+    const receivable = total(state.contacts, c => c.type === 'customer', 'balance');
+    const payable = total(state.contacts, c => c.type === 'supplier', 'balance');
+    const inventory = state.products.reduce((a, p) => a + (Number(p.quantity) || 0) * (Number(p.cost) || 0), 0);
+    const currentAssets = Math.max(0, cash) + receivable + inventory;
+    const ratio = payable > 0 ? currentAssets / payable : null;
+    const working = currentAssets - payable;
+    const pending = state.approvals.filter(a => a.status === 'pending').length;
+    const lowStock = state.products.filter(p => Number(p.quantity) <= Number(p.reorder)).length;
+    const factors = []; let score = 0;
+    if (cash < 0) { score += 35; factors.push({ level: 'critical', text: `الرصيد النقدي التقديري سالب (${money(cash)}).` }); }
+    else if (cfg.minLiquidity > 0 && cash < cfg.minLiquidity) { score += 30; factors.push({ level: 'high', text: `السيولة أقل من الحد الأدنى (${money(cfg.minLiquidity)}).` }); }
+    if (ratio !== null && ratio < 1) { score += 25; factors.push({ level: 'high', text: `نسبة التداول ${ratio.toFixed(2)} أقل من 1.` }); }
+    else if (ratio !== null && ratio < 1.5) { score += 10; factors.push({ level: 'medium', text: `نسبة التداول ${ratio.toFixed(2)} منخفضة نسبيًا.` }); }
+    if (pending) { score += Math.min(20, pending * 7); factors.push({ level: 'medium', text: `${pending} طلب اعتماد معلّق.` }); }
+    if (lowStock) { score += Math.min(15, lowStock * 5); factors.push({ level: 'medium', text: `${lowStock} صنف عند حد إعادة الطلب أو أقل.` }); }
+    const net = revenues() - expenses();
+    if (state.transactions.length && net < 0) { score += 15; factors.push({ level: 'high', text: 'المصروفات تتجاوز الإيرادات.' }); }
+    score = Math.min(100, score);
+    if (!factors.length) factors.push({ level: 'safe', text: 'لا توجد إنذارات حالية.' });
+    return { score, cash, ratio, working, pending, factors, level: riskLevelInfo(score) };
+  }
+  function renderRisk() {
+    const r = riskSnapshot();
+    const badge = $('#riskLevelBadge'); if (badge) { badge.textContent = r.level.label; badge.className = `risk-badge ${r.level.key}`; }
+    const g = $('#riskGauge'); if (g) { g.style.setProperty('--risk-color', r.level.color); g.style.setProperty('--risk-pct', `${r.score}%`); g.style.background = `conic-gradient(${r.level.color} ${r.score * 3.6}deg, #12263d 0deg)`; }
+    const set = (sel, v) => { const el = $(sel); if (el) el.textContent = v; };
+    set('#riskScore', `${r.score}%`); set('#riskCurrentRatio', r.ratio === null ? '—' : r.ratio.toFixed(2));
+    set('#riskWorkingCapital', money(r.working)); set('#riskCash', money(r.cash)); set('#riskPendingCount', r.pending);
+    const rf = $('#riskFactors'); if (rf) rf.innerHTML = r.factors.map(f => `<div class="risk-factor ${f.level}"><i class="fa-solid fa-circle"></i><span>${esc(f.text)}</span></div>`).join('');
+    const ab = $('#approvalsBadge'); if (ab) { ab.textContent = r.pending; ab.classList.toggle('hidden', !r.pending); }
+    const tb = $('#approvalsTable'); if (!tb) return;
+    const list = state.approvals;
+    tb.innerHTML = list.map(a => `<tr><td>${dateText((a.item.date || a.createdAt || '').slice(0, 10))}</td><td><strong>${esc(a.item.description || '')}</strong></td><td>${money(a.item.amount)}</td><td class="reasons-cell">${(a.reasons || []).map(x => `<div class="table-subline">${esc(x.code)}: ${esc(x.message)}</div>`).join('')}</td><td>${a.status === 'pending' ? `<button class="small-action wide ok" data-approve="${a.id}">اعتماد</button> <button class="small-action wide no" data-reject="${a.id}">رفض</button>` : `<span class="risk-badge ${a.status === 'approved' ? 'safe' : 'critical'}">${a.status === 'approved' ? 'معتمدة' : 'مرفوضة'}</span>`}</td></tr>`).join('');
+    $('#approvalsEmpty').classList.toggle('hidden', list.length > 0);
+    const cfg = riskCfg(); const setv = (sel, v) => { const el = $(sel); if (el && document.activeElement !== el) el.value = v; };
+    setv('#riskMinLiquidity', cfg.minLiquidity); setv('#riskMaxCash', cfg.maxCash); setv('#riskWarnPct', cfg.warnPct); setv('#riskOpeningCash', cfg.openingCash);
+    const ll = $('#riskLogList'); if (ll) ll.innerHTML = state.riskLog.slice(0, 30).map(x => `<div class="erp-audit-item"><strong>${esc(x.code)} — ${x.level === 'block' ? 'حظر' : 'تحذير'}</strong><span>${esc(x.message)}</span><small>${new Date(x.at).toLocaleString('ar-EG')}</small></div>`).join('');
+    $('#riskLogEmpty').classList.toggle('hidden', state.riskLog.length > 0);
   }
 
   const docTypeLabels = { sale: 'مبيعات', purchase: 'مشتريات' };
@@ -581,6 +666,14 @@
       const amount=Number(v.amount); if (!(amount>=0) || !Number.isFinite(amount)) return toast('أدخل مبلغًا صحيحًا.',true);
       const item={ id:editingId||id(), date:v.date, type:v.type, description:v.description.trim(), category:v.category, amount, tax:Math.max(0,Math.min(100,Number(v.tax)||0)), contact:v.contact.trim(), note:v.note.trim() };
       if (!item.description) return toast('اكتب وصف العملية.',true);
+      const risks=evaluateTransactionRisk(item,editingId);
+      risks.forEach(x=>logRisk(x.level,x.code,x.message,item.description));
+      const blocks=risks.filter(x=>x.level==='block');
+      if(blocks.length){
+        state.approvals.unshift({id:id(),createdAt:new Date().toISOString(),status:'pending',editingId:editingId||null,item,reasons:blocks.map(({code,message})=>({code,message}))});
+        logAudit('إيقاف حركة للاعتماد',item.description);save();closeModal();renderAll();
+        return toast('تم إيقاف الحركة وإرسالها لطابور الاعتمادات بسبب تجاوز حد أمان.',true);
+      }
       if (editingId) state.transactions=state.transactions.map(t=>t.id===editingId?item:t); else state.transactions.unshift(item);
       logAudit(editingId?'تعديل حركة':'إضافة حركة',item.description); toast(editingId?'تم تعديل الحركة.':'تمت إضافة الحركة.');
     } else if (modalKind === 'product') {
@@ -663,6 +756,7 @@
     if(/مصروف|نفقات|صرف|تكاليف/.test(q)&&/أكثر|اكبر|الأعلى|اعلى|بند|تستهلك/.test(q)){
       const cats={};all.filter(t=>['expense','purchase'].includes(t.type)).forEach(t=>cats[t.category||'أخرى']=(cats[t.category||'أخرى']||0)+Number(t.amount||0));const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,5);return top.length?`أعلى بنود المصروفات حسب الحركات المسجلة:\n${top.map((x,i)=>`${i+1}. ${x[0]}: ${money(x[1])}`).join('\n')}\n\nهذه النتيجة تعتمد على التصنيفات التي تم إدخالها، لذلك راجع القيود غير المصنفة.`:'لا توجد مصروفات مسجلة بعد، أضف الحركات حتى أتمكن من تحليلها.';
     }
+    if(/مخاطر|إنذار|انذار|اعتماد/.test(q)){const r=riskSnapshot();return `مؤشر المخاطر (استرشادي): ${r.score}% — ${r.level.label}\n${r.factors.map(f=>'• '+f.text).join('\n')}`;}
     if(/مخزون|نفاد|تنفد|أصناف|اصناف|بضاعة/.test(q)){const low=state.products.filter(p=>Number(p.quantity)<=Number(p.reorder));return low.length?`الأصناف التي وصلت إلى حد إعادة الطلب أو أقل:\n${low.map(p=>`• ${p.name}: المتاح ${num(p.quantity)}، حد إعادة الطلب ${num(p.reorder)}`).join('\n')}\n\nراجع الكميات الفعلية قبل إصدار أمر شراء.`:`لا يوجد صنف عند حد إعادة الطلب أو أقل حسب الكميات الحالية. إجمالي الأصناف: ${state.products.length}.`;}
     if(/تقليل|خفض|توفير|اقتراح|نصيح|النفقات|التكاليف/.test(q)){const cats={};all.filter(t=>['expense','purchase'].includes(t.type)).forEach(t=>cats[t.category||'أخرى']=(cats[t.category||'أخرى']||0)+Number(t.amount||0));const top=Object.entries(cats).sort((a,b)=>b[1]-a[1])[0];let out='اقتراحات عملية مبدئية:\n1. صنّف كل مصروف بدقة وراجع البنود المتكررة شهريًا.\n2. قارن عروض الموردين وراجع الاشتراكات والخدمات غير المستخدمة.\n3. راقب المخزون البطيء لتقليل الأموال المجمّدة في البضاعة.';if(top)out+=`\n4. ابدأ بمراجعة بند «${top[0]}» لأنه الأعلى في السجلات الحالية (${money(top[1])}).`;return out;}
     if(/إيراد|ايراد|مبيعات|دخل|مصروف|ربح|مالي|وضع|إجمالي|اجمالي|التدفق/.test(q)){return `الملخص بحسب كل الحركات المسجلة:\n• إجمالي الإيرادات والمبيعات: ${money(income)}\n• إجمالي المصروفات والمشتريات: ${money(expense)}\n• صافي الفرق التقريبي: ${money(profit)}\n• عدد الحركات: ${num(all.length)}\n\nتنبيه: هذه أرقام مبسطة وقد لا تمثل الربح المحاسبي النهائي؛ تحقق من الضرائب والمخزون والمستحقات والقيود غير المسجلة.`;}
@@ -677,8 +771,8 @@
   function downloadFile(filename, content, mime='text/plain;charset=utf-8') { const blob=new Blob([content],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),800); }
   function exportCsv() {const rows=[['التاريخ','النوع','الوصف','التصنيف','المبلغ','الضريبة %','العميل / المورد','ملاحظات'],...state.transactions.map(t=>[t.date,typeLabels[t.type]||t.type,t.description,t.category,t.amount,t.tax,t.contact,t.note])];const csv='\ufeff'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');downloadFile(`mizan-transactions-${todayISO()}.csv`,csv,'text/csv;charset=utf-8');toast('تم تجهيز ملف CSV للتنزيل.');}
   function backup() {downloadFile(`mizan-backup-${todayISO()}.json`,JSON.stringify({version:2,exportedAt:new Date().toISOString(),...state},null,2),'application/json');toast('تم تنزيل النسخة الاحتياطية.');}
-  function loadDemo() {if(!confirm('سيتم استبدال البيانات الحالية ببيانات تجريبية. هل تريد المتابعة؟'))return;const demo=makeDemoData();state.transactions=demo.transactions;state.products=demo.products;state.contacts=demo.contacts;state.journals=[];state.documents=[];state.assets=[];state.projects=[];state.bankItems=[];state.auditLog=[];save();renderAll();toast('تمت استعادة البيانات التجريبية.');}
-  function clearAll() {if(!confirm('هل أنت متأكد؟ سيتم حذف كل الحركات والأصناف والعملاء والموردين المحفوظين على هذا المتصفح وحسابك السحابي.'))return;state.transactions=[];state.products=[];state.contacts=[];state.journals=[];state.documents=[];state.assets=[];state.projects=[];state.bankItems=[];state.auditLog=[];save();renderAll();toast('تم مسح البيانات.');}
+  function loadDemo() {if(!confirm('سيتم استبدال البيانات الحالية ببيانات تجريبية. هل تريد المتابعة؟'))return;const demo=makeDemoData();state.transactions=demo.transactions;state.products=demo.products;state.contacts=demo.contacts;state.journals=[];state.documents=[];state.assets=[];state.projects=[];state.bankItems=[];state.auditLog=[];state.approvals=[];state.riskLog=[];save();renderAll();toast('تمت استعادة البيانات التجريبية.');}
+  function clearAll() {if(!confirm('هل أنت متأكد؟ سيتم حذف كل الحركات والأصناف والعملاء والموردين المحفوظين على هذا المتصفح وحسابك السحابي.'))return;state.transactions=[];state.products=[];state.contacts=[];state.journals=[];state.documents=[];state.assets=[];state.projects=[];state.bankItems=[];state.auditLog=[];state.approvals=[];state.riskLog=[];save();renderAll();toast('تم مسح البيانات.');}
 
   function renderERP() {
     const journals=state.journals||[], docs=state.documents||[], assets=state.assets||[], projects=state.projects||[], bank=state.bankItems||[];
@@ -716,7 +810,7 @@
     $('#erpAuditLog').innerHTML=(state.auditLog||[]).slice(0,8).map(a=>`<div class="erp-audit-row"><span class="erp-audit-dot"></span><div><strong>${esc(a.action)}</strong><small>${esc(a.detail||'')}</small></div><time>${esc(new Intl.DateTimeFormat('ar-EG',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'}).format(new Date(a.at)))}</time></div>`).join('') || '<p class="muted-empty">لا توجد أنشطة ERP بعد.</p>';
   }
 
-  function renderAll() {renderDashboard();renderTransactions();renderInventory();renderContacts();renderReport();renderERP();$('#sidebarBusinessName').textContent=state.settings.businessName||'مشروعي التجاري';$('#businessName').value=state.settings.businessName||'';$('#ownerName').value=state.settings.ownerName||'';$('#currency').value=state.settings.currency||'EGP';$('#taxRate').value=state.settings.taxRate??14;$('#transactionCount').textContent=state.transactions.length;}
+  function renderAll() {renderDashboard();renderTransactions();renderInventory();renderContacts();renderReport();renderERP();renderRisk();$('#sidebarBusinessName').textContent=state.settings.businessName||'مشروعي التجاري';$('#businessName').value=state.settings.businessName||'';$('#ownerName').value=state.settings.ownerName||'';$('#currency').value=state.settings.currency||'EGP';$('#taxRate').value=state.settings.taxRate??14;$('#transactionCount').textContent=state.transactions.length;}
 
   // Navigation and delegated row actions.
   $$('.nav-link[data-page]').forEach(btn=>btn.addEventListener('click',()=>goTo(btn.dataset.page)));
@@ -749,7 +843,7 @@
       const isSale=doc.type==='sale'; const supplierOrCustomerAccount=isSale?'العملاء':'الموردون';
       const baseJournal={id:id(),date:doc.date,description:`${isSale?'إثبات مبيعات':'إثبات مشتريات'} فاتورة ${doc.number}`,debitAccount:isSale?supplierOrCustomerAccount:'المشتريات',creditAccount:isSale?'الإيرادات':supplierOrCustomerAccount,amount:Number(doc.subtotal),costCenter:doc.costCenter||'',reference:doc.number,debit:Number(doc.subtotal),credit:Number(doc.subtotal),sourceDocumentId:doc.id};
       state.journals.unshift(baseJournal); doc.journalIds=[baseJournal.id];
-      const taxAmount=Math.round(Number(doc.subtotal)*Number(doc.taxRate))/100;
+      const taxAmount=Number(doc.taxAmount)||Math.round(Number(doc.subtotal)*Number(doc.taxRate))/100;
       if(taxAmount>0){const taxJournal={id:id(),date:doc.date,description:`ضريبة فاتورة ${doc.number}`,debitAccount:isSale?'العملاء':'ضريبة القيمة المضافة - مدخلات',creditAccount:isSale?'ضريبة القيمة المضافة':'الموردون',amount:taxAmount,costCenter:doc.costCenter||'',reference:doc.number,debit:taxAmount,credit:taxAmount,sourceDocumentId:doc.id};state.journals.unshift(taxJournal);doc.journalIds.push(taxJournal.id);}
       doc.status='posted';doc.transactionId=tx.id;doc.postedAt=new Date().toISOString();logAudit('ترحيل فاتورة',`${doc.number} — ${money(doc.total)}`);save();renderAll();toast('تم ترحيل الفاتورة وإنشاء قيود مبسطة مرتبطة بها.');
     }
@@ -761,8 +855,22 @@
   $$('.report-tab').forEach(btn=>btn.addEventListener('click',()=>{$$('.report-tab').forEach(b=>b.classList.toggle('active',b===btn));activeReport=btn.dataset.report;renderReport();}));
   $('#printReport').addEventListener('click',()=>window.print());
   $('#exportDashboard').addEventListener('click',exportCsv);$('#exportTransactions').addEventListener('click',exportCsv);$('#backupData').addEventListener('click',backup);$('#loadDemo').addEventListener('click',loadDemo);$('#clearAllData').addEventListener('click',clearAll);
+  $('#approvalsTable').addEventListener('click',e=>{
+    const ap=e.target.closest('[data-approve]'),rj=e.target.closest('[data-reject]');
+    const a=state.approvals.find(x=>x.id===(ap||rj)?.dataset[ap?'approve':'reject']);
+    if(!a||a.status!=='pending')return;
+    if(ap){if(!confirm(`اعتماد «${a.item.description}» بمبلغ ${money(a.item.amount)}؟ (اعتماد ذاتي من نفس المستخدم)`))return;
+      if(a.editingId&&state.transactions.some(t=>t.id===a.editingId))state.transactions=state.transactions.map(t=>t.id===a.editingId?a.item:t);else state.transactions.unshift(a.item);
+      a.status='approved';a.decidedAt=new Date().toISOString();logAudit('اعتماد حركة موقوفة',a.item.description);toast('تم اعتماد الحركة وتسجيلها.');}
+    else{if(!confirm('رفض هذا الطلب؟'))return;a.status='rejected';a.decidedAt=new Date().toISOString();logAudit('رفض حركة موقوفة',a.item.description);toast('تم رفض الطلب.');}
+    save();renderAll();
+  });
+  $('#riskSettingsForm').addEventListener('submit',e=>{e.preventDefault();
+    const n=(sel,d)=>{const v=Number($(sel).value);return Number.isFinite(v)?v:d;};
+    state.settings={...state.settings,risk:{minLiquidity:Math.max(0,n('#riskMinLiquidity',0)),maxCash:Math.max(0,n('#riskMaxCash',200000)),warnPct:Math.max(1,Math.min(100,n('#riskWarnPct',85))),openingCash:n('#riskOpeningCash',0)}};
+    save();renderAll();toast('تم حفظ حدود الأمان.');});
   $('#settingsForm').addEventListener('submit',e=>{e.preventDefault();state.settings={...state.settings,businessName:$('#businessName').value.trim()||'مشروعي التجاري',ownerName:$('#ownerName').value.trim(),currency:$('#currency').value,taxRate:Math.max(0,Math.min(100,Number($('#taxRate').value)||0))};save();renderAll();toast('تم حفظ إعدادات النشاط.');});$('#saveSettingsTop').addEventListener('click',()=>$('#settingsForm').requestSubmit());
-  $('#restoreData').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!data||!Array.isArray(data.transactions)||!Array.isArray(data.products)||!Array.isArray(data.contacts)||!data.settings)throw new Error('invalid');if(!confirm('ستُستبدل البيانات الحالية بمحتوى النسخة المحددة. هل تريد المتابعة؟'))return;state={...state,transactions:data.transactions,products:data.products,contacts:data.contacts,journals:Array.isArray(data.journals)?data.journals:[],documents:Array.isArray(data.documents)?data.documents:[],assets:Array.isArray(data.assets)?data.assets:[],projects:Array.isArray(data.projects)?data.projects:[],bankItems:Array.isArray(data.bankItems)?data.bankItems:[],auditLog:Array.isArray(data.auditLog)?data.auditLog:[],settings:{...state.settings,...data.settings}};save();renderAll();toast('تمت استعادة النسخة الاحتياطية.');}catch{toast('الملف غير صالح أو ليس نسخة ميزان الاحتياطية.',true);}finally{e.target.value='';}});
+  $('#restoreData').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!data||!Array.isArray(data.transactions)||!Array.isArray(data.products)||!Array.isArray(data.contacts)||!data.settings)throw new Error('invalid');if(!confirm('ستُستبدل البيانات الحالية بمحتوى النسخة المحددة. هل تريد المتابعة؟'))return;state={...state,transactions:data.transactions,products:data.products,contacts:data.contacts,journals:Array.isArray(data.journals)?data.journals:[],documents:Array.isArray(data.documents)?data.documents:[],assets:Array.isArray(data.assets)?data.assets:[],projects:Array.isArray(data.projects)?data.projects:[],bankItems:Array.isArray(data.bankItems)?data.bankItems:[],auditLog:Array.isArray(data.auditLog)?data.auditLog:[],approvals:Array.isArray(data.approvals)?data.approvals:[],riskLog:Array.isArray(data.riskLog)?data.riskLog:[],settings:{...state.settings,...data.settings}};save();renderAll();toast('تمت استعادة النسخة الاحتياطية.');}catch{toast('الملف غير صالح أو ليس نسخة ميزان الاحتياطية.',true);}finally{e.target.value='';}});
   $('#profileButton').addEventListener('click',()=>toast(`النشاط الحالي: ${state.settings.businessName}. هذه نسخة متصلة بالسحابة.`));
   $('#helpButton').addEventListener('click',()=>toast('استخدم القائمة للتنقل، وأضف الحركات من زر «إضافة حركة». البيانات تُحفظ أونلاين وتظهر عبر أجهزتك.'));
   $('#notificationsButton').addEventListener('click',()=>{const low=state.products.filter(p=>Number(p.quantity)<=Number(p.reorder));toast(low.length?`تنبيه: ${low.length} صنف منخفض المخزون (${low.slice(0,3).map(p=>p.name).join('، ')}).`:'لا توجد تنبيهات مخزون حالية.');});
@@ -788,6 +896,11 @@
   sb.auth.onAuthStateChange(async (_event, session) => {
     currentUserId = session?.user?.id || null;
     updateMizanAuthUI(session);
+    if (_event === 'SIGNED_OUT') {
+      try { localStorage.removeItem('mizan_last_user'); } catch (e) {}
+      resetLocalData();
+      return;
+    }
     if (currentUserId) {
       await loadFromCloud(currentUserId);
     }
