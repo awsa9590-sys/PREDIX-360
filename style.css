@@ -10,3 +10,80 @@
 @media(max-width:1100px){.erp-feature-grid{grid-template-columns:1fr}.erp-feature{min-height:0}.erp-lower-grid{grid-template-columns:1fr}}
 @media(max-width:620px){.erp-feature{gap:10px;padding:13px}.erp-feature-icon{width:36px;height:36px;border-radius:10px;font-size:15px}.erp-feature h3{font-size:12px}.erp-inline-actions{display:grid;grid-template-columns:1fr}.erp-audit-heading{align-items:flex-start;flex-direction:column}.erp-audit-row{align-items:flex-start}.erp-audit-row time{font-size:8px}}
 .erp-feature-map{margin-bottom:15px}.erp-feature-map .panel-heading{margin-bottom:12px}.erp-feature-map tbody td{line-height:1.75;vertical-align:top}.erp-feature-map tbody td:first-child{white-space:nowrap;min-width:150px}.erp-feature-map .table-subline{line-height:1.8;white-space:normal;min-width:200px}
+
+/* ===== تصميم PREDIX 360: كحلي داكن + ذهبي + شريط تنقل علوي ===== */
+:root{--bg:#050c18;--surface:#0a1729;--border:#173a5f;--text:#eaf2ff;--muted:#8da8c7;--gold:#f2b632;--gold-2:#d29a1f;--sky:#6cc4ff;--blue:#2d9cff;--rose:#ff4d6d;--teal:#2fe0b8}
+body{background:radial-gradient(1100px 480px at 85% -8%,#0e2646 0,transparent 62%),#050c18;font-family:'Cairo','Tajawal',Tahoma,Arial,sans-serif}
+.app-shell{min-height:100vh}
+.sidebar{position:sticky;top:0;right:auto;bottom:auto;width:auto;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 24px;background:linear-gradient(180deg,#0c1c34,#081528);border:0;border-bottom:1px solid #173a5f;overflow:visible;z-index:30;box-shadow:0 8px 28px #0006}
+.brand{padding:0;gap:10px}
+.brand-mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,#12294a,#0a1a33);border:1px solid #2a5a8c;color:var(--gold);box-shadow:0 0 16px #f2b63222;font-size:20px}
+.brand strong{font-size:19px;color:var(--gold);letter-spacing:.3px}
+.business-mini{margin:0;padding:6px 11px;background:#0a1a30;border-color:#1b4166}
+.business-mini strong{max-width:140px}
+.main-nav{display:flex;flex-wrap:wrap;gap:7px;flex:1;min-width:0}
+.nav-link{width:auto;padding:8px 12px;gap:8px;font-size:12px;border:1px solid #1d4168;background:#0a1b32;color:#d3e3f7;border-radius:10px;white-space:nowrap}
+.nav-link>i{width:auto;font-size:13px;color:var(--gold)}
+.nav-link:hover{background:#10284a;border-color:#3a6c9f;color:#fff}
+.nav-link.active{background:linear-gradient(180deg,#2b2209,#1d1706);border-color:var(--gold);color:var(--gold);box-shadow:0 0 16px #f2b63233}
+.nav-link.active>i{color:var(--gold)}
+.nav-count,.ai-pill{margin:0}
+.nav-count{background:#2a2208;color:var(--gold);border:1px solid #6b5420}
+.ai-pill{background:#2a2208;color:var(--gold);border-color:#6b5420}
+.sidebar-bottom{margin:0;margin-inline-start:auto;padding:0;display:flex;align-items:center;gap:10px}
+.help-card{display:none}
+.profile{margin:0;padding:0 0 0 4px;border:0;gap:8px}
+.avatar{background:linear-gradient(145deg,#f6c242,#c8901c);color:#1a1202;border-radius:10px}
+.main-area{margin-right:0;padding:0 28px 20px;max-width:1700px;margin-inline:auto}
+.topbar{min-height:78px;border-bottom:1px solid #12304f;margin-bottom:20px}
+.topbar h1{color:#fff}
+.breadcrumb b{color:var(--gold)}
+.today-chip{background:#0a1b30;border-color:#1b4166}.today-chip i{color:var(--gold)}
+.icon-button{background:#0a1b30;border-color:#1d4168}.icon-button:hover{border-color:var(--gold);color:var(--gold);background:#10243f}
+.primary-button{background:linear-gradient(180deg,#f7c548,#d9a021);color:#1a1202;border-color:#f7c548;box-shadow:0 6px 18px #f2b63230}
+.primary-button:hover{background:linear-gradient(180deg,#ffd263,#e3a927);transform:translateY(-1px)}
+.outline-button{background:#0a1829;border-color:#6b5420;color:#f2c14e}
+.outline-button:hover{background:#1a1a12;border-color:var(--gold)}
+.danger-button{background:#3a1424;border-color:#8a2a45;color:#ff8da6}
+.panel,.stat-card{background:linear-gradient(160deg,#0c1b31,#08152a);border:1px solid #1a3f66;border-radius:14px;box-shadow:0 10px 30px #0005}
+.stat-card{border-top:2px solid #f2b63266}
+.stat-card>strong{color:var(--sky)}
+.stat-top,.compact-stat>span{color:#a9c1dd}
+.panel-heading h3,.report-title h3,.settings-heading h3{color:var(--gold)}
+.mini-link{color:var(--gold)}
+.page-intro h2{color:#fff}
+thead th{background:#050f1e;color:var(--gold);border-bottom:1px solid #1a3f66}
+tbody td{border-bottom:1px solid #12304f}
+tbody tr:hover{background:#0f2442}
+.transaction-symbol,.contact-avatar,.insight-symbol,.ocr-icon,.settings-icon,.report-emblem{background:#14263f;color:var(--gold);border:1px solid #2c4a6f}
+.report-tab{color:#a8bfdb}.report-tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.search-box,.select-control{background:#071426;border-color:#1d4168}
+.settings-form input,.settings-form select,.modal-fields input,.modal-fields select,.modal-fields textarea,.chat-composer input{background:#06101f;border-color:#1d4168}
+.settings-form input:focus,.modal-fields input:focus,.modal-fields select:focus,.modal-fields textarea:focus,.chat-composer input:focus{border-color:var(--gold)}
+.modal{background:#0a1729;border-color:#2b5a8a}
+.modal-footer{background:#08121f}
+.send-button{background:linear-gradient(180deg,#f7c548,#d9a021);color:#1a1202}
+.erp-status.approved{background:#10294a;color:var(--sky);border-color:#2c5a8f}
+.erp-status.draft{background:#2d2309;color:var(--gold);border-color:#6b5420}
+.toast{background:#0c1f38;border-color:#2c5a8a}
+.app-footer{border-top:1px solid #12304f;margin-top:12px;padding-top:14px;color:#6f8cab}
+.app-footer i{color:var(--gold)}
+/* شاشة الدخول وشريط الحساب بنفس الهوية */
+#mizan-auth-screen{background:radial-gradient(900px 420px at 80% 0,#0e2646,#050c18)!important;font-family:'Cairo',Tahoma,Arial,sans-serif!important}
+#mizan-auth-screen>div{background:#0a1729!important;color:#eaf2ff!important;border:1px solid #1a3f66;border-top:2px solid var(--gold)}
+#mizan-auth-screen h1{color:var(--gold)}
+#mizan-auth-screen p{color:#8da8c7!important}
+#mizan-auth-screen input{background:#06101f!important;color:#fff!important;border:1px solid #1d4168!important}
+#mizan-auth-submit{background:linear-gradient(180deg,#f7c548,#d9a021)!important;color:#1a1202!important;font-weight:700}
+#mizan-auth-toggle{color:var(--sky)!important}
+#mizan-account-bar{background:linear-gradient(160deg,#0c1b31,#08152a)!important;color:#eaf2ff!important;border-color:#1a3f66!important;font-family:'Cairo',Tahoma,Arial,sans-serif!important}
+#mizan-account-email{color:#a9c1dd!important}
+@media(max-width:1200px){.main-area{margin-right:0;padding-inline:20px}.sidebar{width:auto;padding-inline:16px}}
+@media(max-width:920px){
+.sidebar{position:fixed;right:0;top:0;bottom:0;width:260px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:20px 14px;overflow-y:auto;transform:translateX(100%);transition:transform .25s;box-shadow:-20px 0 45px #0007;border-bottom:0;border-left:1px solid #173a5f}
+.sidebar.open{transform:translateX(0)}
+.main-nav{flex-direction:column;flex:none}
+.nav-link{width:100%}
+.sidebar-bottom{margin:auto 0 0;flex-direction:column;align-items:stretch;padding-top:16px}
+.main-area{padding-inline:16px}}
+@media(max-width:620px){.main-area{padding-inline:12px}}
